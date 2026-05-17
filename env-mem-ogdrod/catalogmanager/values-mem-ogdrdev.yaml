@@ -1,0 +1,137 @@
+global:
+  nsPrefix: mem-ogdrdev
+  baseUrl: dev.omanbidround.com
+  gateway: default/ogdrdev-gateway
+
+servicemonitor:
+  enabled: true
+  endpoints:
+    - port: metrics
+      path: /_metrics
+  namespaceSelector:
+    matchNames:
+      - $nsPrefix-catalogmanager
+  selector:
+    matchLabels:
+      app: catalogmanager
+
+sharedConfigmap:
+  enabled: true
+  configurationFiles:
+    dataSources.xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <datasources>
+        <datasource>
+          <jndi-name>configDataSource</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.mem-ogdrdev-postgres:5432/studio_opendata</connection-url>
+         <driver-class>org.postgresql.Driver</driver-class>
+         <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+        <datasource>
+          <jndi-name>OGDR</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.mem-ogdrdev-postgres:5432/ppdm_ogdr</connection-url>
+          <driver-class>org.postgresql.Driver</driver-class>
+          <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+      </datasources>
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  averageUtilization: 80
+  #targetCPUUtilizationPercentage: 80
+common:
+
+  istio:
+    virtualservice:
+      enabled: true
+      host: was-makman
+      extra_host: wasl-makman.dev.omanbidround.com
+      http:
+        - match:
+            - uri:
+                prefix: /catalogmanager
+            - uri:
+                prefix: /policies
+            - uri:	
+                prefix: /graphql	
+            - uri:	
+                prefix: /graphql/	
+            - uri:	
+                prefix: /graphiql	
+            - uri:	
+                prefix: /graphiql/                
+          route:
+            - destination:
+                host: catalogmanager
+                port:
+                  number: 9091
+  replicaCount: 1
+
+  image:
+    #repository: registry.gitlab.com/target-digital-transformation/devops/tespkg/trove-service-seismicmanager
+    #tag: "19563f2c"
+    pullPolicy: IfNotPresent
+
+    extraEnv:
+      INSTALLATION_NAME: opendata    
+      ENTITLEMENT_CONTEXT: OGDR
+      REDIS_ENABLED: "true"
+      DF_ENABLED: true
+      DF_PORT: 9111
+      LOGGING_LEVEL: DEBUG
+      LOGGING_LEVEL_DFDRIVER: DEBUG
+      JAVA_OPTS: -XX:+UseStringDeduplication -Dsecurity.enabled=false
+      LOGS_DIR: /DIGITAL_OGDRPROD/logs/catalogmanager/
+      JAVA_TOOL_OPTIONS: -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -Xms1G -Xmx2G
+      ACCESS_CONTROL_ENABLED: "false"
+      CFG_GRPC_ENABLED: "false"
+      
+    extraENVRulehandled:
+      DF_HOST: dynamic-catalog-service.$nsPrefix-df
+      DF_INDEXED: ""
+  #    SSO: http://sso-be.$nsPrefix-sso:5556
+  
+  
+  volumeMounts:
+    ## If true,  Pod volumes to mount into the container's filesystem
+    enabled: true
+    volumeMounts:
+      - name: configmap
+        mountPath: /config    
+      #- name: catalogmanager-hostpath-storage
+      #  mountPath: /DIGITAL_OGDRPROD
+  volumes:
+    useconfigmap:
+      enabled: true
+    #volumes:
+    #  - name: catalogmanager-hostpath-storage
+    #    hostPath:
+    #      path: /DIGITAL_OGDRTEST
+    #      type: DirectoryOrCreate
+
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 800Mi
+    limits:
+      cpu: 2000m
+      memory: 3000Mi          
+  
+  tolerations:
+    - key: wasl
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 1
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In #Try to deploy to the SPOT node
+                values:
+                  - p03-k8s-worker-22 

@@ -1,0 +1,177 @@
+global:
+  nsPrefix: mem-ogdrdev
+  baseUrl: dev.omanbidround.com
+  gateway: default/ogdrdev-gateway 
+
+common:
+  enabled: true
+  nameOverride: trove-fe
+  envs:
+    enabled: false
+  istio:
+    virtualservice:
+      enabled: true
+      host: was-makman
+      extra_host:
+      http:
+        - match:
+            - uri:
+                prefix: /token
+          route:
+            - destination:
+                host: sso-be.mem-ogdrdev-sso.svc.cluster.local
+                port:
+                  number: 5556
+        - match:
+            - uri:
+                prefix: /fm/
+          rewrite:
+            uri: /
+          route:
+            - destination:
+                host: filemanager.mem-ogdrdev-filemanager.svc.cluster.local
+                port:
+                  number: 9200
+        - match:
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /export
+            - uri:
+                prefix: /trove/api
+            - uri:
+                prefix: /app/api
+          route:
+            - destination:
+                host: trove-api
+                port:
+                  number: 8070
+        - match:
+            - uri:
+                prefix: /grpc-web/viewer3d/
+          rewrite:
+            uri: /
+          route:
+            - destination:
+                host: viewer-3d-be.mem-ogdrdev-viewer3d.svc.cluster.local
+        - match:
+            - uri:
+                prefix: /wfs/api/v1/layers
+            - uri:
+                prefix: /wfs/api/v1/layers/
+            - uri:
+                prefix: /spatial/api/v1
+            - uri:
+                prefix: /spatial/api/v1/
+          route:
+            - destination:
+                host: gis-be.mem-ogdrdev-wasl.svc.cluster.local
+                port:
+                  number: 8031
+        - match:
+            - uri:
+                prefix: /geoserver
+            - uri:
+                prefix: /geoserver/
+            - uri:
+                prefix: /geoserver/wms
+            - uri:
+                prefix: /geoserver/wms/
+            - uri:
+                prefix: /geoserver/wfs
+            - uri:
+                prefix: /geoserver/wfs/
+            - uri:
+                prefix: /geoserver/crs/api/v1
+            - uri:
+                prefix: /geoserver/crs/api/v1/
+          route:
+            - destination:
+                host: geoserver.mem-ogdrdev-wasl.svc.cluster.local
+                port:
+                  number: 8080
+        - match:
+            - uri:
+                prefix: /rest
+            - uri:
+                prefix: /rest/
+            - uri:
+                prefix: /api
+            - uri:
+                prefix: /api/
+          route:
+            - destination:
+                host: workflow-engine.mem-ogdrdev-wasl.svc.cluster.local
+                port:
+                  number: 9095
+        - match:
+            - uri:
+                prefix: /ows
+            - uri:
+                prefix: /ows/
+          route:
+            - destination:
+                host: qgis.mem-ogdrdev-wasl.svc.cluster.local
+                port:
+                  number: 8075
+        - match:
+            - uri:
+                prefix: /edge/api/manage/logfile
+            - uri:
+                prefix: /edge/api/v1/manage/logfile
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /service/
+          route:
+            - destination:
+                host: edge-api.mem-ogdrdev-opendata.svc.cluster.local
+                port:
+                  number: 8060
+        - route:
+            - destination:
+                host: trove-fe
+                port:
+                  number: 80
+
+  image:
+    # repository: REPOADDR 
+    # tag: "ladev"
+    pullPolicy: IfNotPresent
+    extraEnv:
+      MEERA_APP_FAVICON_HREF: "https://api.dev.omanbidround.com/meerastorage/files/Y29uZmlndXJhdG9yOjEzYjMwYTUzYTQyM2ZmZmVjZGIyNzJkZWY0MWNiMGZlNjI3NTk5NDQ=/logo-collapsed.svg?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY3QiOiJET1dOTE9BRCIsImlzcyI6ImNvbmZpZ3VyYXRvciJ9.H9nIP6wsGVLhT899eiF4z_9pWU7Bhrzh91uTPm1-M8A"
+      MEERA_APP_PRODUCT_APP_URL_HOME_LOGO_TEXT: "data:image/png;base64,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"
+      #MEERA_APP_PRODUCT_APP_ALLOWED_FEATURES: single-cud,workflow,publish-catalog
+      #MEERA_APP_PRODUCT_APP_LOAD_VERSION: 17.07.2023
+      MEERA_APP_PRODUCT_APP_ALLOWED_EMAIL_DOMAINS: "*"
+      MEERA_APP_PRODUCT_APP_STORE_ID_NFS: 'nfs'
+      MEERA_APP_PRODUCT_APP_BLOCKED_EMAIL_DOMAINS: example.com
+      MEERA_APP_SHOW_SEARCH_DOCUMENT_BUTTON: "*"
+      MEERA_APP_DISABLED_APPS: elevate,help-center,performance-appraisal,okr-report,business-workflows
+      MEERA_APP_GLOBAL_FUNCTION_DISABLED: page-expired,app-shell-help,third_party_account,workspace-dashboard,profile-navigation,purchase-combo,no-mobile-needs-remind,manage-password-should-check-mobile
+    extraENVRulehandled:
+      MEERA_APP_PRODUCT_URL_LANG: https://i18n.test.meeraspace.com
+      MEERA_APP_PRODUCT_BI_URL: https://bi.$baseUrl
+      MEERA_APP_OAUTH_CALLBACK_HOST: https://was-makman.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_FLUXBLE_MEETING: https://was-makman.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_CONSUME: https://was-makman.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_LOAD: https://wasl-makman.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_TROVE: https://was-makman.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_ORGANIZATION: https://was-makman.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_ROW: https://was-makman.$baseUrl
+ 
+  tolerations:
+    - key: wasl
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 1
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In #Try to deploy to the SPOT node
+                values:
+                  - p03-k8s-worker-22

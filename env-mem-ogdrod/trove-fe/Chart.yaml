@@ -1,0 +1,25 @@
+apiVersion: v2
+name: trove-fe
+version: 0.1.0
+appVersion: 0.1.0
+description: A Helm chart for trove-fe
+keywords:
+  - trove-fe ## namespace Suffix
+dependencies:
+  - name: common
+    repository: "file://../common"
+    condition: common.enabled
+    alias: common
+    version: 0.2.6
+  - name: common
+    repository: "file://../common"
+    condition: common2.enabled
+    alias: common2
+    version: 0.2.6
+  # - name: common
+  #   repository: "file://../common"
+  #   condition: common3.enabled
+  #   alias: common3
+  #   version: 0.2.6
+sources:
+  - A list of URLs to source code for this project (optional)

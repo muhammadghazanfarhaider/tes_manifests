@@ -1,0 +1,147 @@
+global:
+  nsPrefix: dev-meeraspace
+  baseUrl: dev.meeraspace.com
+  gateway: default/gateway
+
+common:
+  istio:
+    virtualservice:
+      enabled: true
+      host: was
+      extra_host:
+      http:
+        - match:
+          - uri:
+              prefix: /fountation
+          route:
+          - destination:
+              host: fountation-service.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 8077
+        - match:
+          - uri:
+              prefix: /parsewkt
+          route:
+          - destination:
+              host: proj4wkt.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 8080
+        - match:
+          - uri:
+              prefix: /ogre/
+          rewrite:
+            uri: /
+          route:
+          - destination:
+              host: ogre.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 3111
+        - match:
+          - uri:
+              prefix: /camera
+          route:
+          - destination:
+              host: camera-grid.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 8080
+        - match:
+          - uri:
+              prefix: /geoserver
+          route:
+          - destination:
+              host: geoserver.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 8080
+        - match:
+          - uri:
+              prefix: /static-data
+          route:
+          - destination:
+              host: static-data.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 8000
+        - match:
+          - uri:
+              prefix: /ows
+          - uri:
+              prefix: /ows/
+          route:
+          - destination:
+              host: qgis-map-server.dev-meeraspace-wasl.svc.cluster.local
+              port:
+                number: 8075
+        - match:
+          - uri:
+              prefix: /token
+          route:
+          - destination:
+              host: sso-be.dev-meeraspace-sso.svc.cluster.local
+              port:
+                number: 5556
+        - match:
+          - uri:
+              prefix: /fm/tus
+          - uri:
+              prefix: /tus
+          rewrite:
+            uri: /tus
+          route:
+          - destination:
+              host: filemanager.dev-meeraspace-filemanager.svc.cluster.local
+              port:
+                number: 9200
+        - match:
+          - uri:
+              prefix: /grpc-web/viewer3d/
+          rewrite:
+            uri: /
+          route:
+          - destination:
+              host: viewer-3d-be.dev-meeraspace-viewer3d.svc.cluster.local
+        - match:
+          - uri:
+              prefix: /rest
+          - uri:
+              prefix: /api
+          route:
+          - destination:
+              host: workflow-engine
+              port:
+                number: 9095
+        - match:
+          - uri:
+              prefix: /ows
+          route:
+          - destination:
+              host: qgis
+              port:
+                number: 8075
+        - route:
+          - destination:
+              host: trove-fe
+              port:
+                number: 80
+  image:
+    # repository: REPOADDR
+    # tag: "ladev"
+    pullPolicy: IfNotPresent
+    extraEnv:
+      MEERA_APP_ALLOW_CPG_TOKEN: "true"
+      MEERA_APP_PRODUCT_APP_ALLOWED_EMAIL_DOMAINS: targetofs.com|target-energysolutions.com|example.com|wellsandseismic.com|targetdigitalventures.com
+      MEERA_APP_SHOW_SEARCH_DOCUMENT_BUTTON: "TARGET Technologies Pakistan,redmi_2"
+
+  tolerations:
+    - key: wasl1
+      operator: Equal
+      value: "true"
+      #effect: NoExecute
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions:
+          - key: lifecycle
+            operator: In  #Try to deploy to the SPOT node
+            values:
+            - wasl1

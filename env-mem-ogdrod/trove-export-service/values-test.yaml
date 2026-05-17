@@ -1,0 +1,67 @@
+global:
+  nsPrefix: test-meeraspace
+  baseUrl: test.meeraspace.com
+  gateway: default/gateway
+
+common:
+  istio:
+    virtualservice:
+      enabled: false
+      host: was
+      extra_host: wasl.test.meeraspace.com
+      http:
+        - match:
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /export
+            - uri:
+                prefix: /trove/api
+            - uri:
+                prefix: /app/api
+          route:
+            - destination:
+                host: trove-export-service
+                port:
+                  number: 8070
+  image:
+    #repository: registry.gitlab.com/target-digital-transformation/devops/tespkg/trove-service-seismicmanager
+    #tag: "19563f2c"
+    pullPolicy: IfNotPresent
+    
+    extraEnv:
+      CLIENT_SCOPE: openid offline_access
+      CLIENT_ID: nz-mdr   
+    
+    extraENVRulehandled:
+      POSTGRES_SERVER: jdbc:postgresql://postgres.$nsPrefix-postgres:5432/was_export
+      CORS_HOSTS: '*'      
+
+  volumeMounts:
+    ## If true,  Pod volumes to mount into the container's filesystem
+    enabled: true
+    volumeMounts:
+      - name: trove-export-service-nfs-storage
+        mountPath: /mnt
+      - name: trove-export-service-server-files-nfs-storage
+        mountPath: /mnt/server-files
+        
+  volumes:
+    useconfigmap:
+      enabled: false
+    volumes:
+      - name: trove-export-service-nfs-storage
+        nfs:
+          server: 182.191.121.189
+          path: /data/nfs-server/test-meeraspace/test-meeraspace-wasl
+      - name: trove-export-service-server-files-nfs-storage
+        nfs:
+          server: 182.191.121.189
+          path: /data/nfs-server/test-meeraspace/test-meeraspace-wasl/server-files        
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 1000Mi
+    limits:
+      cpu: 1000m
+      memory: 1000Mi

@@ -1,0 +1,163 @@
+global:
+  nsPrefix: mem-ogdrdev
+  baseUrl: dev.omanbidround.com
+  gateway: default/ogdrdev-gateway
+
+sharedConfigmap:
+  enabled: true
+  configurationFiles:
+    dataSources.xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <datasources>
+        <datasource>
+          <jndi-name>configDataSource</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.mem-ogdrdev-postgres:5432/studio_opendata</connection-url>
+         <driver-class>org.postgresql.Driver</driver-class>
+         <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+        <datasource>
+          <jndi-name>OGDR</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.mem-ogdrdev-postgres:5432/ppdm_ogdr</connection-url>
+          <driver-class>org.postgresql.Driver</driver-class>
+          <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+      </datasources>
+
+common:
+  enabled: true
+  nameOverride: studiomanager
+  envs:
+    enabled: false
+  istio:
+    virtualservice:
+      enabled: true
+      host: was-makman
+      extra_host: wasl-makman.dev.omanbidround.com
+      http:
+        - match:
+            - uri:
+                prefix: /studiomanager
+          route:
+            - destination:
+                host: studiomanager
+                port:
+                  number: 9092
+  image:
+  #  repository: registry.gitlab.com/target-digital-transformation/trove-service-studio/develop
+  #  tag: 8662a8e5
+  #  pullPolicy: IfNotPresent
+    extraEnv:
+      CONFIG_LOAD: false
+      LIQUIBASE_ENABLED: false
+      INSTALLATION_NAME: opendata
+      CONNECTION_CATALOG_MANAGER: http://catalogmanager:9091/catalogmanager/graphql
+      ALLOWED_DOMAINS: '*'
+      STUDIO_CONTEXT: ogdr,schema,arcgis
+      DEFAULT_SYSTEM_USER: system.admin@wellsandseismic.com
+      DEFAULT_SYSTEM_PASS: fl4gxrgtbxtzdUaQz8xvhA==
+      CLIENT_SCOPE: openid offline_access
+      LICENSE_REG_ENABLE: false
+      JAVA_OPTS: -XX:+UseStringDeduplication -Xms1G -Xmx3G -Dspring.datasource.tomcat.initial-size=15-Dspring.datasource.tomcat.max-wait=20000-Dspring.datasource.tomcat.max-active=100-Dspring.datasource.tomcat.max-idle=15 -Dspring.datasource.tomcat.min-idle=8-Dspring.datasource.tomcat.default-auto-commit=true -Dspring.datasource.tomcat.test-on-borrow=false -Dsecurity.enabled=false
+      LICENSE_MANAGER_ENABLED: "false"
+      CFG_GRPC_ENABLED: "false"
+      ACCESS_CONTROL_ENABLED: "false"
+      #CLIENT_ID: nz-mdr
+      #LIQUIBASE_ENABLED: "false"
+  
+    extraENVRulehandled:
+      STUDIO_DB: jdbc:postgresql://postgres.$nsPrefix-postgres:5432/studio_opendata
+      CONNECTION_ES: http://elasticsearch-master.mem-ogdrtest-elasticsearch-v730:9200/ 
+      MAP_SERVER_URL_WFS: https://was-makman.$baseUrl/geoserver/wfs?
+      MAP_SERVER_URL_WMS: https://was-makman.$baseUrl/geoserver/wms?      
+      #SSO: http://sso-be.$nsPrefix-sso:5556
+      
+  livenessProbe:
+    tcpSocket:
+      port: 8080
+    initialDelaySeconds: 150
+    periodSeconds: 60
+    failureThreshold: 3
+    successThreshold: 1
+    timeoutSeconds: 5
+  
+  readinessProbe:
+    tcpSocket:
+      port: 8080
+    initialDelaySeconds: 120
+    periodSeconds: 30
+    failureThreshold: 3
+    successThreshold: 1
+    timeoutSeconds: 5
+      
+  resources:
+  #  limits:
+  #   cpu: 2000m
+  #   memory: 2000Mi
+  #  requests:
+  #   cpu: 1000m
+  #   memory: 800Mi
+  
+  autoscaling:
+    enabled: false
+      
+  volumeMounts:
+    enabled: true
+    volumeMounts:
+      - name: configmap
+        mountPath: /config
+        #subpath: CHANGEME
+      #- name: ca-bundle
+      #  mountPath: /etc/ssl/certs/ca-certificate.crt
+      #  subPath: ca-certificate.crt
+      #- name: ca-bundle
+      #  mountPath: /etc/ssl/certs/java/cacerts
+      #  subPath: cacerts
+      #- name: audit-trail-service-hostpath-storage
+      #  mountPath: /DIGITAL_TP
+      #- name: audit-trail-service-large-files-hostpath-storage
+      #  mountPath: /tmp/mount/
+      #- name: audit-trail-service-config-pvc-mount
+      #  mountPath: /config
+  
+  volumes:
+    configmap:
+      enabled: true
+    #volumes:
+    #  - name: ca-bundle
+    #    configMap:
+    #      name: ca-bundle
+      #- name: CNGNAME
+      #  nfs:
+      #    server: CNGNAME
+      #    path: CNGNAME
+      #- name: audit-trail-service-hostpath-storage
+      #  hostPath:
+      #    path: /DIGITAL_TP
+      #    type: DirectoryOrCreate
+      #- name: audit-trail-service-large-files-hostpath-storage
+      #  hostPath:
+      #    path: /DIGITAL_TP/large_files
+      #    type: DirectoryOrCreate
+      #- name: CNGNAME   # same to volumeMounts.name
+      #  volumesvolumes:
+      #    claimName: audit-trail-service-config-pvc
+      #- name: ssl-certs
+      # emptyDir: {}
+      
+  tolerations:
+    - key: wasl
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 1
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In #Try to deploy to the SPOT node
+                values:
+                  - p03-k8s-worker-22

@@ -1,0 +1,99 @@
+global:
+  nsPrefix: mem-ogdrdev
+  baseUrl: dev.omanbidround.com
+  gateway: default/ogdrdev-gateway
+
+common:
+  istio:
+    virtualservice:
+      enabled: false
+      host: was-makman
+      extra_host: wasl-makman.demo.omanbidround.com
+      http:
+        - match:
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /export
+            - uri:
+                prefix: /trove/api
+            - uri:
+                prefix: /app/api
+          route:
+            - destination:
+                host: trove-export-service
+                port:
+                  number: 8072
+  image:
+    #repository: registry.gitlab.com/target-digital-transformation/devops/tespkg/trove-service-seismicmanager
+    #tag: "19563f2c"
+    pullPolicy: IfNotPresent
+    
+    extraEnv:
+      EXPORT_CHECK_ENTITLEMENT: false 
+      ACCESS_CONTROL_ENABLED: false
+      MSSQL_SERVER_USER_NAME: ppdmx
+      MSSQL_SERVER_PASSWORD: dataman!@#
+      CLIENT_SCOPE: openid offline_access
+      CLIENT_ID: nz-mdr 
+      DEFAULT_SYSTEM_PASS: fl4gxrgtbxtzdUaQz8xvhA==
+      LOGGING_LEVEL: DEBUG
+      FM_MOUNT_PATH: DIGITAL_OGDRPROD/
+      LOGS_DIR: /DIGITAL_OGDRPROD/logs/trove-export-api/
+      JAVA_OPTS: -XX:+UseStringDeduplication -Xms1G -Xmx8G -Dspring.datasource.tomcat.initial-size=15 -Dspring.datasource.tomcat.max-wait=20000 -Dspring.datasource.tomcat.max-active=100 -Dspring.datasource.tomcat.max-idle=15 -Dspring.datasource.tomcat.min-idle=8 -Dspring.datasource.tomcat.default-auto-commit=true -Dspring.datasource.tomcat.test-on-borrow=false
+      
+    extraENVRulehandled:
+      FILE_MANAGER: ""
+      FILE_MANAGER_LOCAL: ""  
+      SPATIAL_SERVER: ""
+      MSSQL_SERVER: ""
+      MINIO_URL: http://minio.mem-ogdrtest-minio:9000       
+      POSTGRES_SERVER: jdbc:postgresql://postgres.$nsPrefix-postgres:5432/was_export_opendata
+      CORS_HOSTS: '*'
+      PROXY_URL: https://was-makman.$baseUrl:8001
+      ELASTIC_SEARCH: http://elasticsearch-master.mem-ogdrtest-elasticsearch-v730:9200
+
+  volumeMounts:
+    ## If true,  Pod volumes to mount into the container's filesystem
+    enabled: false
+    volumeMounts:
+      - name: trove-api-hostpath-storage
+        mountPath: /DIGITAL_OGDRPROD
+      - name: trove-api-hostpath-storage-data1
+        mountPath: /data1
+      - name: trove-hostpath-data  
+        mountPath: /data
+      - name: trove-hostpath-data2
+        mountPath: /data2
+     # - name: configmap
+     #   mountPath: /etc/ImageMagick-6/policy.xml
+     #   subPath: policy.xml
+  volumes:
+    useconfigmap:
+      enabled: false
+    volumes:
+      - name: trove-api-hostpath-storage
+        hostPath:
+          path: /DIGITAL_OGDRTEST
+          type: DirectoryOrCreate
+      - name: trove-api-hostpath-storage-data1
+        hostPath:
+          path: /data1
+          type: DirectoryOrCreate
+      - name: trove-hostpath-data
+        hostPath:
+          path: /data
+          type: DirectoryOrCreate
+      - name: trove-hostpath-data2
+        hostPath:
+          path: /data2
+          type: DirectoryOrCreate       
+          
+          
+  resources:
+    requests:
+      cpu: 3000m
+      memory: 2000Mi
+    limits:
+      cpu: 3000m
+      memory: 8000Mi

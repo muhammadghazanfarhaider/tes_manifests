@@ -1,0 +1,135 @@
+global:
+  nsPrefix: test-meeraspace
+  baseUrl: test.meeraspace.com
+  gateway: default/gateway
+
+common:
+  istio:
+    virtualservice:
+      enabled: true
+      host: was
+      extra_host:
+      http:
+        - match:
+            - uri:
+                prefix: /token
+          route:
+            - destination:
+                host: sso-be.test-meeraspace-sso.svc.cluster.local
+                port:
+                  number: 5556
+        - match:
+            - uri:
+                prefix: /fm/
+          rewrite:
+            uri: /
+          route:
+            - destination:
+                host: filemanager.test-meeraspace-filemanager.svc.cluster.local
+                port:
+                  number: 9200
+        - match:
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /export
+            - uri:
+                prefix: /trove/api
+            - uri:
+                prefix: /app/api
+          route:
+            - destination:
+                host: trove-api
+                port:
+                  number: 8070
+        - match:
+            - uri:
+                prefix: /grpc-web/viewer3d/
+          rewrite:
+            uri: /
+          route:
+            - destination:
+                host: viewer-3d-be.test-meeraspace-viewer3d.svc.cluster.local
+        - match:
+            - uri:
+                prefix: /wfs/api/v1/layers
+            - uri:
+                prefix: /wfs/api/v1/layers/
+            - uri:
+                prefix: /spatial/api/v1
+            - uri:
+                prefix: /spatial/api/v1/
+          route:
+            - destination:
+                host: gis-be
+                port:
+                  number: 8031
+        - match:
+            - uri:
+                prefix: /geoserver
+            - uri:
+                prefix: /geoserver/
+            - uri:
+                prefix: /geoserver/wms
+            - uri:
+                prefix: /geoserver/wms/
+            - uri:
+                prefix: /geoserver/wfs
+            - uri:
+                prefix: /geoserver/wfs/
+            - uri:
+                prefix: /geoserver/crs/api/v1
+            - uri:
+                prefix: /geoserver/crs/api/v1/
+          route:
+            - destination:
+                host: geoserver
+                port:
+                  number: 8080
+        - match:
+            - uri:
+                prefix: /rest
+            - uri:
+                prefix: /rest/
+            - uri:
+                prefix: /api
+            - uri:
+                prefix: /api/
+          route:
+            - destination:
+                host: workflow-engine
+                port:
+                  number: 9095
+        - match:
+            - uri:
+                prefix: /ows
+            - uri:
+                prefix: /ows/
+          route:
+            - destination:
+                host: qgis
+                port:
+                  number: 8075
+        - match:
+            - uri:
+                prefix: /edge/api/manage/logfile
+            - uri:
+                prefix: /edge/api/v1/manage/logfile
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /service/
+          route:
+            - destination:
+                host: edge-api
+                port:
+                  number: 8060
+        - route:
+            - destination:
+                host: trove-fe
+                port:
+                  number: 80
+  image:
+    # repository: REPOADDR
+    # tag: "latest"
+    pullPolicy: IfNotPresent

@@ -1,0 +1,277 @@
+global:
+  nsPrefix: dev-meeraspace
+  baseUrl: dev.meeraspace.com
+  gateway: default/gateway
+  hostPrefix:
+  hostSuffix:
+  imageRegistryOverride:
+servicemonitor:
+  enabled: false
+  matchReleaseName:
+  endpoints:
+    - port: metrics
+      path: /_metrics
+  namespaceSelector:
+    matchNames:
+      - $nsPrefix-CHANGEME
+  selector:
+    matchLabels:
+      app: CHANGEME_APPNAME
+istio:
+  virtualservice:
+    enabled: false
+    host: CHANGME1
+    extra_host:
+    http:
+      - match:
+          - uri:
+              prefix: /CHANGEME
+        route:
+          - destination:
+              host: CHANGEME
+              port:
+                number: CHANGEME
+  virtualserviceGrpcMtls:
+    enabled: false
+  virtualserviceGrpc:
+    enabled: false
+  envoyfilter:
+    enabled: false
+sharedConfigmap:
+  enabled: false
+  configurationEnv:
+    cm-key-1: cm-value-1
+    KEY1: configurationEnv-VALUE1
+  mtlsCredential: []
+  # domain as path
+  # example: Files/grpc-mtls.fluxble.com/ca-chain.cert.pem
+  # then: place domain name into the list:
+  # - grpc-mtls.fluxble.com
+  configurationFiles:
+    # note: if a key ends with .yaml, don't add '|'
+    config.yaml:
+      key: type your config here
+    ca-chain.cert.pem: |
+      skjawjihjsauireklfsaiohddaksl
+common:
+  enabled: true
+  nameOverride: trove-fe
+  envs:
+    enabled: false
+  istio:
+    virtualservice:
+      enabled: true
+      host: was
+      extra_host:
+      http:
+        - match:
+            - uri:
+                prefix: /token
+          route:
+            - destination:
+                host: sso-be.dev-meeraspace-sso.svc.cluster.local
+                port:
+                  number: 5556
+        - match:
+            - uri:
+                prefix: /fm/tus
+            - uri:
+                prefix: /tus
+          rewrite:
+            uri: /tus
+          route:
+            - destination:
+                host: filemanager.dev-meeraspace-filemanager.svc.cluster.local
+                port:
+                  number: 9200
+        - match:
+            - uri:
+                prefix: /grpc-web/viewer3d/
+          rewrite:
+            uri: /
+          route:
+            - destination:
+                host: viewer-3d-be.dev-meeraspace-viewer3d.svc.cluster.local
+        - match:
+            - uri:
+                prefix: /rest
+            - uri:
+                prefix: /api
+          route:
+            - destination:
+                host: workflow-engine
+                port:
+                  number: 9095
+        - match:
+            - uri:
+                prefix: /ows
+          route:
+            - destination:
+                host: qgis
+                port:
+                  number: 8075
+        - route:
+            - destination:
+                host: trove-fe
+                port:
+                  number: 80
+  replicaCount: 1
+  image:
+    #image Registry priority order is common.image.imageRegistryOverride > global.imageRegistryOverride > common.image.repository
+    imageRegistryOverride:
+    #image name priority order is global.imageRegistryForceOverride > comon.image.imageRegistry > global.imageRegistry > comon.image.repository
+    # imageRegistry: registry.gitlab.com
+    repository: registry.gitlab.com/target-digital-transformation/devops/tespkg/trove-fe
+    tag: 24.03.25
+    pullPolicy: IfNotPresent
+    # pullPolicy: Always
+    ports:
+      - name: http
+        containerPort: 80
+        protocol: TCP
+    # - name: metrics
+    #   containerPort: 7070
+    #   protocol: TCP
+    # - name: http2
+    #   containerPort: LISTEN_PORT
+    #   protocol: TCP
+    # - name: metrics
+    #   containerPort: 7070
+    #   protocol: TCP
+    extraCommand: []
+    # - arg1
+    # - arg2
+
+    ## Parameters applied to a particular environment
+    optionalCommand: []
+    ## Predefined global variables `comfigmap-envvars.yaml`，import the container by envFrom: - configMapRef:
+    envFromConfigMap:
+      enabled: false
+    ## ExtraEnv has the highest priority when there are multiple repeating envs
+    extraEnv:
+      MEERA_APP_OAUTH_CLIENT_ID: meera-dx
+      MEERA_APP_OAUTH_CLIENT_SECRET: DzXZxyDObSpsnR7qLqQ4p1LEVoIiE49e
+      MEERA_APP_PRODUCT_APP_ALLOWED_EMAIL_DOMAINS: "*"
+      MEERA_APP_PRODUCT_APP_BLOCKED_EMAIL_DOMAINS: ""
+      MEERA_APP_PRODUCT_APP_URL_STUDIO: /studio
+      MEERA_APP_PRODUCT_APP_URL_TOGGLE_STUDIO: "false"
+      MEERA_APP_PRODUCT_APP_URL_FM: /fm
+      MEERA_APP_PRODUCT_APP_BRAND_LOGO: ""
+      MEERA_APP_PRODUCT_APP_CONSUME_VERSION: 24.03.25
+      MEERA_APP_PRODUCT_APP_LOAD_VERSION: 24.03.25
+      ## Available Features : cart,workflow,publish-catalog,single-cud,audit-trail,document-search,sessions,items-viewer
+      MEERA_APP_PRODUCT_APP_ALLOWED_FEATURES: cart,workflow,publish-catalog,single-cud,audit-trail,document-search,sessions,items-viewer
+      MEERA_APP_PRODUCT_APP_ENV: dev
+      MEERA_APP_STUDIO_ALLOWED_CUD_FEATURES: create,update,delete,read
+      MEERA_APP_MAXIMUM_ALLOWED_SELECTION_PER_CATALOG: 5000
+      MEERA_APP_ALLOWED_DELIVERY_METHOD: download
+      MEERA_APP_SHOW_WORKING_SETS: "false"
+      MEERA_APP_PRODUCT_CLIENT_DATETIME_FORMAT: "DD/MM/YYYY HH:mm:ss"
+      MEERA_APP_CALCULATE_COUNT: "true"
+      MEERA_APP_PRODUCT_APP_STORE_ID_NFS: "nfs"
+      MEERA_APP_SGY_VIEWER_EXTENSIONS: "sgy,segy"
+      MEERA_APP_PRODUCT_POLLING_TIME_INTERVAL: 2000
+      MEERA_APP_PRODUCT_SHOW_ADD_REMOVE_CART_DROPDOWN: "concession"
+      MEERA_APP_DISABLED_APPS: "talent-jobs,business-workflows,elevate,bi,global-search,jobseeker-jobs,help-center,okr,performance-appraisal,okr-report"
+      MEERA_APP_GLOBAL_FUNCTION_DISABLED: "page-expired,third_party_account,purchase-combo,manage-password-should-check-mobile,delete-account,no-mobile-needs-remind"
+      MEERA_APP_ERROR_BOUNDARY_SEND_TO_EMAIL_ID: "admin@example.com"
+      MEERA_APP_OVERWRITE_TRANSLATION: '{"app-shell":{"en-US":{"app_elevate":"OIA Jobs"}}}'
+      MEERA_APP_SHOW_API_GUIDE: "false"
+      MEERA_APP_SEISMIC_VIEWER_MAP_LAYERS: "rkms:ppdmproject_block"
+      MEERA_APP_DELETE_MAX_LIMIT: 200
+      MEERA_APP_ALLOW_CPG_TOKEN: "false"
+      MEERA_APP_SHOW_SEARCH_DOCUMENT_BUTTON: "*"
+      MEERA_APP_SHELL_APPS_CONFIG: '{}'
+      # posible value are studio,load,help
+      MEERA_APP_SHELL_DISABLE_BUTTON: ""
+      MEERA_APP_DEPLOYMENT_MODE: ""
+      MEERA_APP_FAVICON_HREF: "https://api.dev.omanbidround.com/meerastorage/files/Y29uZmlndXJhdG9yOjEzYjMwYTUzYTQyM2ZmZmVjZGIyNzJkZWY0MWNiMGZlNjI3NTk5NDQ=/logo-collapsed.svg?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY3QiOiJET1dOTE9BRCIsImlzcyI6ImNvbmZpZ3VyYXRvciJ9.H9nIP6wsGVLhT899eiF4z_9pWU7Bhrzh91uTPm1-M8A"
+      MEERA_APP_PRODUCT_APP_URL_HOME_LOGO_TEXT: ""
+      MEERA_APP_PRODUCT_APP_DEPTH_CURVES: "DEPT,DEPTH,IDWD,MD,MD-DF,TDEP"
+      MEERA_APP_PRODUCT_APP_IS_DASHBOARD_ALLOWED: "true"
+      MEERA_APP_IS_NEW_DASHBOARD: "true"
+    #optionalEnv:
+    #  ENVA_PUBLISH: "envs-key=SVC.${MY_POD_NAMESPACE}:port"
+    extraENVRulehandled:
+      MEERA_APP_PRODUCT_URL_LANG: https://i18n.$baseUrl
+      MEERA_APP_OAUTH_CALLBACK_HOST: https://was.$baseUrl
+      MEERA_APP_OAUTH_HOST: https://sso.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_FLUXBLE_MEETING: https://was.$baseUrl
+      MEERA_APP_ENV_VAR_ME_TO: https://profile.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_API: https://api.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_CADRE: https://cadre.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_CONSUME: https://was.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_FILEMANAGER_DOWNLOAD: https://api.$baseUrl/fm/download
+      MEERA_APP_PRODUCT_APP_URL_LOAD: https://wasl.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_PROFILE: https://profile.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_SEISMIC_SERVICE: https://seismic-manager.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_TROVE: https://was.$baseUrl
+      MEERA_APP_PRODUCT_URL_CONFIGURATOR: https://configurator.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_WORKSPACE: https://$baseUrl
+      MEERA_APP_VENUE_APP_URL: https://venue.$baseUrl
+      MEERA_APP_PRODUCT_WORKSPACE_URL: https://$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_BI: https://bi.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_CONFIGURATOR: https://configurator.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_OKR: https://okr.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_CSR: https://csr.$baseUrl/
+      MEERA_APP_PRODUCT_APP_URL_HCM: https://hcm.$baseUrl/
+      MEERA_APP_PRODUCT_APP_URL_ORGANIZATION: https://was.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_CRM: https://manager.$baseUrl
+      MEERA_APP_MEERA_APP_BASE_ENV_URL: https://$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_AMC: https://amc.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_PDO: https://pdo.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_ROW: https://was.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_PEOPLEANALYTICS: https://peopleanalytics.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_RESERVE: https://api.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_REGION: https://gregion.$baseUrl
+      MEERA_APP_TOKEN_DOMAIN: https://$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_MEERAINSIDE: https://meera-insight-v2.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_MEERAINSIDE_API: https://api-v2.$baseUrl
+      MEERA_APP_PRODUCT_APP_URL_LDR: https://ldr.$baseUrl
+  service:
+    type: ClusterIP
+    ports:
+      - port: 80
+        name: http
+        targetPort: 80
+        #- port: 7070
+        #  name: metrics
+        #  targetPort: 7070
+  volumeMounts:
+    ## If true,  Pod volumes to mount into the container's filesystem
+    enabled: false
+    # volumeMounts:
+    # - name: configmap
+    #   mountPath: /usr/local/config
+    # - name: configmap
+    #   mountPath: /along
+    #   subPath: config.yaml
+    # - name: configmap
+    #   mountPath: /along2
+    #   subPath: ca-chain.cert.pem
+  volumes:
+    useconfigmap:
+      enabled: false
+    volumes:
+    # - name: datadir
+    #   emptyDir: {}
+    #   volumes:
+    # - name: data
+    #   persistentVolumeClaim:
+    #     claimName: reach-nominatim-pvc
+  livenessProbe:
+  readinessProbe:
+  resources:
+  #requests:
+  #  cpu: 50m
+  #  memory: 50Mi
+  #limits:
+  #  cpu: 50m
+  #  memory: 50Mi
+  ##  ref https://kubernetes.io/docs/concepts/configuration/pod-priority-preemption/
+  priorityClassName:
+  tolerations:
+    - key: wasl1
+      operator: Equal
+      value: "true"
+      effect: NoExecute

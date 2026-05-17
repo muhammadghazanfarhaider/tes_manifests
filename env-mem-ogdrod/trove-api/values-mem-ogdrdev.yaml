@@ -1,0 +1,152 @@
+global:
+  nsPrefix: mem-ogdrdev
+  baseUrl: dev.omanbidround.com
+  gateway: default/ogdrdev-gateway
+
+sharedConfigmap:
+  enabled: true
+  configurationFiles:
+    policy.xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE policymap [
+        <!ELEMENT policymap (policy)+>
+        <!ATTLIST policymap xmlns CDATA FIXED ''>
+        <!ELEMENT policy EMPTY>
+        <!ATTLIST policy xmlns CDATA FIXED '' domain NMTOKEN REQUIRED
+          name NMTOKEN IMPLIED pattern CDATA IMPLIED rights NMTOKEN IMPLIED
+          stealth NMTOKEN IMPLIED value CDATA IMPLIED>
+      ]>
+      <policymap>
+        <policy domain="resource" name="memory" value="2000MiB"/>
+        <policy domain="resource" name="map" value="2000MiB"/>
+        <policy domain="resource" name="area" value="2000MiB"/>
+        <policy domain="delegate" rights="none" pattern="URL" />
+        <policy domain="delegate" rights="none" pattern="HTTPS" />
+        <policy domain="delegate" rights="none" pattern="HTTP" />
+        <policy domain="path" rights="none" pattern="@*"/>
+        <policy domain="coder" rights="none" pattern="PS" />
+        <policy domain="coder" rights="none" pattern="PS2" />
+        <policy domain="coder" rights="none" pattern="PS3" />
+        <policy domain="coder" rights="none" pattern="EPS" />
+        <policy domain="coder" rights="read|write" pattern="PDF" />
+        <policy domain="coder" rights="none" pattern="XPS" />
+      </policymap>
+
+common:
+
+  istio:
+    virtualservice:
+      enabled: true
+      host: was-makman
+      extra_host: makman.dev.omanbidround.com
+      http:
+        - match:
+            - uri:
+                prefix: /service
+            - uri:
+                prefix: /export
+            - uri:
+                prefix: /trove/api
+            - uri:
+                prefix: /app/api
+            - uri:
+                prefix: /app
+          route:
+            - destination:
+                host: trove-api
+                port:
+                  number: 8070
+  replicaCount: 1
+  
+  image:
+    #repository: registry.gitlab.com/target-digital-transformation/devops/tespkg/trove-service-seismicmanager
+    #tag: "19563f2c"
+    pullPolicy: IfNotPresent
+    extraEnv:
+      INSTALLATION_NAME: opendata
+      FM_MOUNT_PATH: DIGITAL_OGDRPROD/
+      WAS_PERMIT_CHECK: false
+      USER_PASSWORD: TTes9tingW
+      USER_EMAIL: admin@example.com
+      DEFAULT_SYSTEM_USER: system.admin@wellsandseismic.com
+      DEFAULT_SYSTEM_PASS: fl4gxrgtbxtzdUaQz8xvhA==
+      NFS: nfs
+      S3: s3
+      MSSQL_SERVER: ""
+      MSSQL_SERVER_USER_NAME: ""
+      MSSQL_SERVER_PASSWORD: ""
+      EXTERNAL_PATH: /data1/wsxstreamline_ogdr_demo
+      CLIENT_SCOPE: openid offline_access
+      CLIENT_ID: nz-mdr
+      LOGS_DIR: /DIGITAL_OGDRPROD/logs/trove-api/
+      #SHOPPING_CART_TO_EXCLUDE: seisSection3D,line3D,seisMatch
+      EXPORT_CHUNK_SIZE: 1500
+      BUFFER_SIZE_MB: 40
+      SSO_EXCLUDE_API: /service/studio/query
+      LICENSE_REG_ENABLE: "false"
+      ACCESS_CONTROL_ENABLED: "false"
+      CFG_GRPC_ENABLED: "false"
+      
+      
+      
+      
+
+    extraENVRulehandled:
+      CORS_HOSTS: '*'
+      POSTGRES_SERVER: jdbc:postgresql://postgres.$nsPrefix-postgres:5432/was_opendata
+      WORKFLOW_URL: http://workflow-engine:9095/
+      #SSO: http://sso-be.$nsPrefix-sso:5556
+      MINIO_URL: http://minio.mem-ogdrtest-minio:9000 
+      PROXY_URL: https://was-makman.$baseUrl:8001      
+
+  volumeMounts:
+    ## If true,  Pod volumes to mount into the container's filesystem
+    enabled: true
+    volumeMounts:
+     # - name: trove-api-hostpath-storage
+     #   mountPath: /DIGITAL_OGDRPROD
+     # - name: trove-api-hostpath-storage-data1
+     #   mountPath: /data1
+     # - name: trove-hostpath-data  
+     #   mountPath: /data
+     # - name: trove-hostpath-data2
+     #   mountPath: /data2
+      - name: configmap
+        mountPath: /etc/ImageMagick-6/policy.xml
+        subPath: policy.xml
+  volumes:
+    useconfigmap:
+      enabled: true
+    volumes:
+   #   - name: trove-api-hostpath-storage
+   #     hostPath:
+   #       path: /DIGITAL_OGDRTEST
+   #       type: DirectoryOrCreate
+   #   - name: trove-api-hostpath-storage-data1
+   #     hostPath:
+   #       path: /data1
+   #       type: DirectoryOrCreate
+   #   - name: trove-hostpath-data
+   #     hostPath:
+   #       path: /data
+   #       type: DirectoryOrCreate
+   #   - name: trove-hostpath-data2
+   #     hostPath:
+   #       path: /data2
+   #       type: DirectoryOrCreate
+
+  tolerations:
+    - key: wasl
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 1
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In #Try to deploy to the SPOT node
+                values:
+                  - p03-k8s-worker-22

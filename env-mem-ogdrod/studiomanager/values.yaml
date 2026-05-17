@@ -1,0 +1,215 @@
+global:
+  nsPrefix: dev-meeraspace
+  baseUrl: dev.meeraspace.com
+  gateway: default/gateway
+  hostPrefix:
+  hostSuffix:
+  imageRegistryOverride:
+servicemonitor:
+  enabled: false
+  matchReleaseName:
+  endpoints:
+    - port: metrics
+      path: /_metrics
+  namespaceSelector:
+    matchNames:
+      - $nsPrefix-CHANGEME
+  selector:
+    matchLabels:
+      app: CHANGEME_APPNAME
+istio:
+  virtualservice:
+    enabled: false
+    host: CHANGME1
+    extra_host:
+    http:
+      - match:
+          - uri:
+              prefix: /CHANGEME
+        route:
+          - destination:
+              host: CHANGEME
+              port:
+                number: CHANGEME
+  virtualserviceGrpcMtls:
+    enabled: false
+  virtualserviceGrpc:
+    enabled: false
+  envoyfilter:
+    enabled: false
+sharedConfigmap:
+  enabled: true
+  configurationEnv:
+    cm-key-1: cm-value-1
+    KEY1: configurationEnv-VALUE1
+  mtlsCredential: []
+  # domain as path
+  # example: Files/grpc-mtls.fluxble.com/ca-chain.cert.pem
+  # then: place domain name into the list:
+  # - grpc-mtls.fluxble.com
+  configurationFiles:
+    dataSources.xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <datasources>
+        <datasource>
+          <jndi-name>PPDM-NZ_NDR</jndi-name>
+          <connection-url>jdbc:sqlserver://mssql-mssql-linux.dev-meeraspace-mssql:1433;DatabaseName=ppdm_ogdr</connection-url>
+          <driver-class>com.microsoft.sqlserver.jdbc.SQLServerDriver</driver-class>
+          <user-name>sa</user-name>
+          <password>Tes9ting</password>
+          <transaction-isolation>TRANSACTION_READ_UNCOMMITTED</transaction-isolation>
+        </datasource>
+        <datasource>
+          <jndi-name>RKMS</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.dev-meeraspace-postgres:5432/wasl_geo</connection-url>
+          <driver-class>org.postgresql.Driver</driver-class>
+          <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+        <datasource>
+          <jndi-name>LDR</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.dev-meeraspace-postgres:5432/ldr_be</connection-url>
+          <driver-class>org.postgresql.Driver</driver-class>
+          <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+        <datasource>
+          <jndi-name>configDataSource</jndi-name>
+          <connection-url>jdbc:postgresql://postgres.dev-meeraspace-postgres:5432/wasl_studio_ogdr_db</connection-url>
+         <driver-class>org.postgresql.Driver</driver-class>
+         <user-name>postgres</user-name>
+          <password>postgres</password>
+        </datasource>
+      </datasources>
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+common:
+  enabled: true
+  nameOverride: studiomanager
+  envs:
+    enabled: false
+  istio:
+    virtualservice:
+      enabled: true
+      host: was
+      extra_host: wasl.dev.meeraspace.com
+      http:
+        - match:
+            - uri:
+                prefix: /studiomanager
+          route:
+            - destination:
+                host: studiomanager
+                port:
+                  number: 9092
+  replicaCount: 1
+  image:
+    #image Registry priority order is common.image.imageRegistryOverride > global.imageRegistryOverride > common.image.repository
+    imageRegistryOverride:
+    #image name priority order is global.imageRegistryForceOverride > comon.image.imageRegistry > global.imageRegistry > comon.image.repository
+    # imageRegistry: registry.gitlab.com
+    repository: registry.gitlab.com/target-digital-transformation/devops/tespkg/trove-service-studio
+    tag: 28.03.25
+    pullPolicy: IfNotPresent
+    # pullPolicy: Always
+    ports:
+      - name: http
+        containerPort: 8080
+        protocol: TCP
+    # - name: metrics
+    #   containerPort: 7070
+    #   protocol: TCP
+    # - name: http2
+    #   containerPort: LISTEN_PORT
+    #   protocol: TCP
+    # - name: metrics
+    #   containerPort: 7070
+    #   protocol: TCP
+    extraCommand: []
+    # - arg1
+    # - arg2
+
+    ## Parameters applied to a particular environment
+    optionalCommand: []
+    ## Predefined global variables `comfigmap-envvars.yaml`，import the container by envFrom: - configMapRef:
+    envFromConfigMap:
+      enabled: false
+    ## ExtraEnv has the highest priority when there are multiple repeating envs
+    extraEnv:
+      ALLOWED_DOMAINS: targetofs.com,target-energysolutions.com,wellsandseismic.com
+      LOGGING_LEVEL: ERROR
+      MAP_SERVER_NAME: Geoserver
+      STUDIO_PASSWORD: postgres
+      STUDIO_USER_NAME: postgres
+      REDIS_PORT: "6379"
+      DEFAULT_SYSTEM_USER: system.admin@wellsandseismic.com
+      DEFAULT_SYSTEM_PASS: wsghZ00Jbr6uiS383zcqkw==
+      JAVA_OPTS: -XX:+UseStringDeduplication -Xms1G -Xmx3G -Dspring.datasource.tomcat.initial-size=15 -Dspring.datasource.tomcat.max-wait=20000 -Dspring.datasource.tomcat.max-active=100 -Dspring.datasource.tomcat.max-idle=15 -Dspring.datasource.tomcat.min-idle=8 -Dspring.datasource.tomcat.default-auto-commit=true -Dspring.datasource.tomcat.test-on-borrow=false
+    ## Parameters applied to a particular environment
+    #optionalEnv:
+    #  ENVA_PUBLISH: "envs-key=SVC.${MY_POD_NAMESPACE}:port"
+
+    extraENVRulehandled:
+      #ENVS_HTTP_ADDR: envs.$nsPrefix-envs:9112
+      CORS_HOSTS: $baseUrl, *.$baseUrl, *.test.meeraspace.com
+      CONNECTION_ES: http://elasticsearch-master.$nsPrefix-elasticsearch-v730:9200/
+      GRPC_HOST: dns:///accesscontrol-be.$nsPrefix-accesscontrol:7001
+      GRPC_LM_HOST: license.$nsPrefix-license
+      MAP_SERVER_URL_WFS: https://was.$baseUrl/geoserver/wfs?
+      MAP_SERVER_URL_WMS: https://was.$baseUrl/geoserver/wms?
+      STUDIO_DB: jdbc:postgresql://postgres.$nsPrefix-postgres:5432/wasl_studio_ogdr_db
+      SSO: https://sso.$baseUrl
+      REDIS_HOST: redis-master.$nsPrefix-redis
+      # KEY2: VALUE2
+  service:
+    type: ClusterIP
+    ports:
+      - port: 9092
+        name: http
+        targetPort: 8080
+        # - port: 7070
+        #   name: metrics
+        #   targetPort: 7070
+  volumeMounts:
+    ## If true,  Pod volumes to mount into the container's filesystem
+    enabled: true
+    volumeMounts:
+      - name: configmap
+        mountPath: /config
+        # - name: configmap
+        #   mountPath: /usr/local/config
+        # - name: configmap
+        #   mountPath: /along
+        #   subPath: config.yaml
+        # - name: configmap
+        #   mountPath: /along2
+        #   subPath: ca-chain.cert.pem
+  volumes:
+    useconfigmap:
+      enabled: true
+    volumes:
+    # - name: datadir
+    #   emptyDir: {}
+    #   volumes:
+    # - name: data
+    #   persistentVolumeClaim:
+    #     claimName: reach-nominatim-pvc
+  livenessProbe:
+  readinessProbe:
+  resources:
+  #requests:
+  #  cpu: 1000m
+  #  memory: 800Mi
+  #limits:
+  #  cpu: 2000m
+  #  memory: 2000Mi
+  ##  ref https://kubernetes.io/docs/concepts/configuration/pod-priority-preemption/
+  #priorityClassName:
+  tolerations:
+    - key: wasl1
+      operator: Equal
+      value: "true"
+      effect: NoExecute
